@@ -50,6 +50,7 @@ use TYPO3\CMS\Core\Pagination\SimplePagination;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject;
 use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
 use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
 
@@ -331,7 +332,8 @@ class BackendController extends ActionController
      */
     public function saveConfigurationAction(Configuration $configuration, int $languageUid): ResponseInterface
     {
-        $this->configurationRepository->save($configuration);
+        $configuration->_setProperty(AbstractDomainObject::PROPERTY_LANGUAGE_UID, $languageUid);
+        $this->configurationRepository->save($configuration, $languageUid);
         $this->sessionService->setKey('domain', $configuration->getDomain());
 
         return $this->redirect(
@@ -396,7 +398,7 @@ class BackendController extends ActionController
                 $this->sessionService->setKey('sysLanguageUid', $sysLanguageUid);
             }
 
-            $configuration = $this->domainService->getPageDomainConfiguration(null, $sysLanguageUid);
+            $configuration = $this->domainService->getPageDomainConfiguration($currentPageUid, $sysLanguageUid);
 
             if ($configuration instanceof Configuration) {
                 $pageTree = $this->pageService->getPageMetadataTree(

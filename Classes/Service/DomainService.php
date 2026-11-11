@@ -69,29 +69,31 @@ class DomainService implements SingletonInterface
         return $domains;
     }
 
+    /**
+     * @throws \Doctrine\DBAL\Exception
+     */
     public function getPageDomainConfiguration(?int $pageUid = null, ?int $languageUid = null): ?Configuration
     {
+        $languageUid ??= 0;
+        $domain = Configuration::DEFAULT_DOMAIN;
+
         if (null !== $pageUid) {
             try {
                 $site = $this->siteFinder->getSiteByPageId($pageUid);
                 $siteLanguage = 0 < $languageUid
                     ? $site->getLanguageById($languageUid)
                     : $site->getDefaultLanguage();
-                $configuration = $this->configurationRepository->findByDomain(
-                    $siteLanguage->getBase()->getHost(),
-                    false,
-                    $languageUid
-                );
+                $host = $siteLanguage->getBase()->getHost();
 
-                if ($configuration instanceof Configuration) {
-                    return $configuration;
+                if ('' !== $host) {
+                    $domain = $host;
                 }
             } catch (SiteNotFoundException) {
                 // nothing
             }
         }
 
-        return $this->configurationRepository->findByDomain(Configuration::DEFAULT_DOMAIN, false, $languageUid);
+        return $this->configurationRepository->findEffectiveByDomain($domain, $languageUid);
     }
 
     public function getConfigurationDomainSelectOptions(string $currentDomain): array

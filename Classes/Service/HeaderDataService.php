@@ -86,29 +86,26 @@ class HeaderDataService implements SingletonInterface
         /** @var \TYPO3\CMS\Core\Site\Entity\SiteInterface $site */
         $site = $request->getAttribute('site');
         $page = $this->pageService->getCurrentPage();
+        $languageUid = $this->pageService->getCurrentSysLanguageUid();
 
         if (is_array($page) && array_key_exists('uid', $page)) {
             $this->currentPageMetaData = $this->pageService->getPageMetaData(
                 $page['uid'],
-                $this->pageService->getCurrentSysLanguageUid()
+                $languageUid
             );
         }
 
         $currentDomain = $request->getUri()->getHost();
 
-        $this->domainConfiguration = $this->configurationRepository->findByDomain($currentDomain, true);
+        $this->domainConfiguration = $this->configurationRepository->findEffectiveByDomain($currentDomain, $languageUid);
 
         $this->currentDomainUrl = $this->pageService->getPageLink(
             $site->getRootPageId(),
             true,
-            $this->pageService->getCurrentSysLanguageUid()
+            $languageUid
         );
 
-        if (
-            $this->domainConfiguration instanceof Configuration &&
-            true === $this->domainConfiguration->isMergeWithDefault()
-        ) {
-            $this->configurationRepository->mergeConfigurationWithDefault($this->domainConfiguration);
+        if ($this->domainConfiguration instanceof Configuration) {
             $this->addJsonLd();
         }
     }

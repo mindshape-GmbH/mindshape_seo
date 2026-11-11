@@ -93,6 +93,52 @@ class Configuration extends AbstractEntity
         return $this->mergeWithDefault;
     }
 
+    /**
+     * A row that only enables merging does not count as an override.
+     * The JSON-LD type and the title separator/position are excluded because
+     * the settings form always submits a default for those fields.
+     */
+    public function hasContent(): bool
+    {
+        if ($this->addAnalytics || $this->addJsonld || $this->addJsonldBreadcrumb) {
+            return true;
+        }
+
+        $values = [
+            $this->googleAnalytics,
+            $this->googleAnalyticsV4,
+            $this->googleTagmanager,
+            $this->matomoUrl,
+            $this->matomoIdsite,
+            $this->titleAttachment,
+            $this->jsonldCustomUrl,
+            $this->jsonldName,
+            $this->jsonldTelephone,
+            $this->jsonldFax,
+            $this->jsonldEmail,
+            $this->jsonldSameAsFacebook,
+            $this->jsonldSameAsTwitter,
+            $this->jsonldSameAsInstagram,
+            $this->jsonldSameAsYoutube,
+            $this->jsonldSameAsLinkedin,
+            $this->jsonldSameAsXing,
+            $this->jsonldSameAsPrinterest,
+            $this->jsonldSameAsSoundcloud,
+            $this->jsonldSameAsTumblr,
+            $this->jsonldAddressLocality,
+            $this->jsonldAddressPostalcode,
+            $this->jsonldAddressStreet,
+        ];
+
+        foreach ($values as $value) {
+            if ('' !== $value) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function setMergeWithDefault(bool $mergeWithDefault): void
     {
         $this->mergeWithDefault = $mergeWithDefault;
@@ -468,6 +514,14 @@ class Configuration extends AbstractEntity
         $this->titleAttachment = true === empty($this->titleAttachment)
             ? $configuration->getTitleAttachment()
             : $this->titleAttachment;
+
+        $this->titleAttachmentSeparator = true === empty($this->titleAttachmentSeparator)
+            ? $configuration->getTitleAttachmentSeparator()
+            : $this->titleAttachmentSeparator;
+
+        $this->titleAttachmentPosition = true === empty($this->titleAttachmentPosition)
+            ? $configuration->getTitleAttachmentPosition()
+            : $this->titleAttachmentPosition;
 
         $this->jsonldCustomUrl = true === empty($this->jsonldCustomUrl)
             ? $configuration->getJsonldCustomUrl()
