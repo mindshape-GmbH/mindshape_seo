@@ -142,7 +142,7 @@ class HeaderDataService implements SingletonInterface
                 $data[] = $this->getGoogleAnalyticsV4Tag();
             }
 
-            if ('' !== $this->domainConfiguration->getGoogleTagmanager()) {
+            if ('' !== trim($this->domainConfiguration->getGoogleTagmanager())) {
                 $data[] = $this->getGoogleTagmanagerTag();
             }
 
@@ -225,12 +225,16 @@ class HeaderDataService implements SingletonInterface
 
     public function addGoogleTagmanagerBodyToHtml(string $html): string
     {
-        if ($this->injectAnalyticsData()) {
+        if ($this->injectAnalyticsData() && '' !== trim($this->domainConfiguration->getGoogleTagmanager())) {
             $tagmanagerBody = $this->standaloneTemplateRendererService->render('Analytics', 'GoogleTagmanagerBody', [
-                'tagmanagerId' => $this->domainConfiguration->getGoogleTagmanager(),
+                'tagmanagerId' => trim($this->domainConfiguration->getGoogleTagmanager()),
             ]);
 
-            $tagmanagerBody = trim(preg_replace('/>\\s+</', '><', $tagmanagerBody));
+            $tagmanagerBody = trim((string) preg_replace('/>\\s+</', '><', $tagmanagerBody));
+
+            if ('' === $tagmanagerBody) {
+                return $html;
+            }
 
             return preg_replace('/<body(.*?)>/', '<body$1>' . $tagmanagerBody, $html, 1);
         }
@@ -314,7 +318,7 @@ class HeaderDataService implements SingletonInterface
                 ? 'GoogleTagmanagerHeadCookieConsent'
                 : 'GoogleTagmanagerHead',
             [
-                'tagmanagerId' => $this->domainConfiguration->getGoogleTagmanager(),
+                'tagmanagerId' => trim($this->domainConfiguration->getGoogleTagmanager()),
             ]
         );
     }
@@ -327,10 +331,22 @@ class HeaderDataService implements SingletonInterface
                 ? 'MatomoCookieConsent'
                 : 'Matomo',
             [
-                'matomoUrl' => $this->domainConfiguration->getMatomoUrl(),
+                'matomoUrl' => $this->matomoHost($this->domainConfiguration->getMatomoUrl()),
                 'matomoIdSite' => $this->domainConfiguration->getMatomoIdsite(),
             ]
         );
+    }
+
+    /**
+     * The Matomo snippet always prefixes "//". A stored URL that already
+     * contains a scheme would become "//https://…".
+     */
+    protected function matomoHost(string $url): string
+    {
+        $url = trim($url);
+        $url = (string) preg_replace('#^[a-z][a-z0-9+.-]*:/*#i', '', $url);
+
+        return rtrim(ltrim($url, '/'), '/');
     }
 
     protected function addJsonLd(): void

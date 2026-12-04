@@ -491,6 +491,18 @@ class Configuration extends AbstractEntity
 
     public function mergeConfiguration(Configuration $configuration): void
     {
+        $inheritGoogleAnalytics = true === empty($this->googleAnalytics);
+        $inheritGoogleAnalyticsV4 = true === empty($this->googleAnalyticsV4);
+        $inheritGoogleTagmanager = true === empty($this->googleTagmanager);
+        $inheritMatomo = true === empty($this->matomoUrl) && true === empty($this->matomoIdsite);
+        // An unchecked analytics box with no codes is the empty state of the form,
+        // not an explicit opt-out. Codes of this domain keep its own switch.
+        $inheritAnalytics = $inheritGoogleAnalytics
+            && $inheritGoogleAnalyticsV4
+            && $inheritGoogleTagmanager
+            && $inheritMatomo
+            && false === $this->addAnalytics;
+
         $this->googleAnalytics = true === empty($this->googleAnalytics)
             ? $configuration->getGoogleAnalytics()
             : $this->googleAnalytics;
@@ -510,6 +522,26 @@ class Configuration extends AbstractEntity
         $this->matomoIdsite = true === empty($this->matomoIdsite)
             ? $configuration->getMatomoIdsite()
             : $this->matomoIdsite;
+
+        if ($inheritAnalytics) {
+            $this->addAnalytics = $configuration->getAddAnalytics();
+        }
+
+        if ($inheritGoogleAnalytics) {
+            $this->googleAnalyticsUseCookieConsent = $configuration->getGoogleAnalyticsUseCookieConsent();
+        }
+
+        if ($inheritGoogleAnalyticsV4) {
+            $this->googleAnalyticsV4UseCookieConsent = $configuration->getGoogleAnalyticsV4UseCookieConsent();
+        }
+
+        if ($inheritGoogleTagmanager) {
+            $this->tagmanagerUseCookieConsent = $configuration->getTagmanagerUseCookieConsent();
+        }
+
+        if ($inheritMatomo) {
+            $this->matomoUseCookieConsent = $configuration->getMatomoUseCookieConsent();
+        }
 
         $this->titleAttachment = true === empty($this->titleAttachment)
             ? $configuration->getTitleAttachment()
