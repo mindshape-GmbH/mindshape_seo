@@ -3,6 +3,10 @@
 ChangeLog
 ---------
 
+v5.0.2
+  * Inherit analytics from the standard configuration and skip empty GTM markup
+  * Render domain SEO overrides when the default configuration is empty
+
 v5.0.1
   * Update documentation link in composer.json
   * Fallback breadcrumb JSON-LD to nav_title
